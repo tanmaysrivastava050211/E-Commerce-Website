@@ -1,0 +1,410 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Checkout - Nexus Market{% endblock %}
+
+{% block content %}
+<div class="checkout-container container">
+    <h1 class="checkout-page-title">Secure Checkout</h1>
+
+    <!-- Progress Indicator Stepper -->
+    <div class="checkout-stepper">
+        <div class="checkout-step active" id="step-indicator-1">
+            <span class="step-num">1</span>
+            <span class="step-label">Shipping</span>
+        </div>
+        <div class="step-connector"></div>
+        <div class="checkout-step" id="step-indicator-2">
+            <span class="step-num">2</span>
+            <span class="step-label">Review</span>
+        </div>
+        <div class="step-connector"></div>
+        <div class="checkout-step" id="step-indicator-3">
+            <span class="step-num">3</span>
+            <span class="step-label">Payment</span>
+        </div>
+    </div>
+
+    <div class="checkout-layout">
+        <!-- Main Checkout Form Wizard -->
+        <main class="checkout-form-section">
+            <form method="post" id="checkout-wizard-form" action="{% url 'orders:checkout' %}" class="auth-form">
+                {% csrf_token %}
+
+                <!-- STEP 1: Shipping Address -->
+                <fieldset class="wizard-step-panel" id="step-panel-1">
+                    <h2 class="fieldset-title">Shipping Information</h2>
+                    
+                    {% if saved_addresses %}
+                        <div class="address-selector-group">
+                            <label class="radio-container address-type-radio">
+                                <input type="radio" name="address_choice" value="saved" checked id="radio-use-saved">
+                                <span class="radio-mark"></span>
+                                <strong>Use a Saved Shipping Address</strong>
+                            </label>
+                            
+                            <div class="saved-addresses-grid" id="saved-addresses-wrapper">
+                                {% for addr in saved_addresses %}
+                                    <div class="address-select-card {% if addr.is_default %}selected-card{% endif %}" data-address-id="{{ addr.id }}">
+                                        <label class="radio-container">
+                                            <input type="radio" name="saved_address" value="{{ addr.id }}" {% if addr.is_default %}checked{% endif %}>
+                                            <span class="radio-mark"></span>
+                                            <div class="address-card-info">
+                                                <strong>{{ addr.full_name }}</strong>
+                                                <p>{{ addr.address_line1 }}{% if addr.address_line2 %}, {{ addr.address_line2 }}{% endif %}</p>
+                                                <p>{{ addr.city }}, {{ addr.state }} - {{ addr.pincode }}</p>
+                                                <p class="addr-phone">Phone: {{ addr.phone }}</p>
+                                            </div>
+                                        </label>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        
+                        <div class="address-selector-group border-top-divider">
+                            <label class="radio-container address-type-radio">
+                                <input type="radio" name="address_choice" value="new" id="radio-use-new">
+                                <span class="radio-mark"></span>
+                                <strong>Ship to a New Address</strong>
+                            </label>
+                        </div>
+                    {% else %}
+                        <input type="hidden" name="address_choice" value="new">
+                    {% endif %}
+
+                    <!-- New Address Form Fields -->
+                    <div class="new-address-fields {% if saved_addresses %}hidden-element{% endif %}" id="new-address-form-fields">
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label class="form-label" for="id_full_name">Full Name <span class="required-indicator">*</span></label>
+                                <input type="text" name="full_name" id="id_full_name" class="form-input checkout-req" placeholder="e.g. John Doe">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="id_phone">Phone Number <span class="required-indicator">*</span></label>
+                                <input type="text" name="phone" id="id_phone" class="form-input checkout-req" placeholder="e.g. 9876543210">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="id_address_line1">Address Line 1 <span class="required-indicator">*</span></label>
+                            <input type="text" name="address_line1" id="id_address_line1" class="form-input checkout-req" placeholder="Street address, P.O. box, company name">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="id_address_line2">Address Line 2 (Optional)</label>
+                            <input type="text" name="address_line2" id="id_address_line2" class="form-input" placeholder="Apartment, suite, unit, building, floor, etc.">
+                        </div>
+
+                        <div class="form-grid-3">
+                            <div class="form-group">
+                                <label class="form-label" for="id_city">City <span class="required-indicator">*</span></label>
+                                <input type="text" name="city" id="id_city" class="form-input checkout-req" placeholder="e.g. New Delhi">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="id_state">State <span class="required-indicator">*</span></label>
+                                <input type="text" name="state" id="id_state" class="form-input checkout-req" placeholder="e.g. Delhi">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="id_pincode">Pincode <span class="required-indicator">*</span></label>
+                                <input type="text" name="pincode" id="id_pincode" class="form-input checkout-req" placeholder="e.g. 110001">
+                            </div>
+                        </div>
+
+                        <div class="form-group checkbox-group">
+                            <label class="checkbox-container">
+                                <input type="checkbox" name="save_address" id="id_save_address" checked>
+                                <span class="checkmark"></span>
+                                Save this address to my profile
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="wizard-actions">
+                        <button type="button" class="btn btn-primary btn-large btn-next-step" data-next-target="2">Continue to Review</button>
+                    </div>
+                </fieldset>
+
+                <!-- STEP 2: Order Review -->
+                <fieldset class="wizard-step-panel hidden-element" id="step-panel-2">
+                    <h2 class="fieldset-title">Review Your Order</h2>
+                    
+                    <div class="review-address-summary">
+                        <h3>Delivery Address Summary</h3>
+                        <p id="address-summary-text" class="summary-text-block">Loading address details...</p>
+                        <button type="button" class="btn btn-secondary btn-xs btn-change-step" data-target="1">Edit Address</button>
+                    </div>
+
+                    <div class="review-items-table-wrapper">
+                        <h3>Items in Order</h3>
+                        <table class="checkout-review-table">
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th>Qty</th>
+                                    <th>Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in cart_items %}
+                                    <tr>
+                                        <td>{{ item.product.name }}</td>
+                                        <td>{{ item.quantity }}</td>
+                                        <td>₹{{ item.get_total_price }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="wizard-actions form-actions-split">
+                        <button type="button" class="btn btn-secondary btn-change-step" data-target="1">Back</button>
+                        <button type="button" class="btn btn-primary btn-next-step" data-next-target="3">Continue to Payment</button>
+                    </div>
+                </fieldset>
+
+                <!-- STEP 3: Payment Options -->
+                <fieldset class="wizard-step-panel hidden-element" id="step-panel-3">
+                    <h2 class="fieldset-title">Payment Method</h2>
+                    
+                    <div class="payment-methods-list">
+                        <div class="payment-method-card selected-card">
+                            <label class="radio-container">
+                                <input type="radio" name="payment_method" value="COD" checked>
+                                <span class="radio-mark"></span>
+                                <div class="payment-method-info">
+                                    <strong>Cash on Delivery (COD)</strong>
+                                    <p>Pay with cash upon delivery of your products. No extra handling charges.</p>
+                                </div>
+                            </label>
+                        </div>
+                        
+                        <div class="payment-method-card disabled-card">
+                            <label class="radio-container">
+                                <input type="radio" name="payment_method" value="PREPAID" disabled>
+                                <span class="radio-mark"></span>
+                                <div class="payment-method-info">
+                                    <strong>Prepaid Card / UPI / NetBanking <span class="badge badge-warning">Coming Soon</span></strong>
+                                    <p>Online payment via cards, UPI interfaces, or net banking methods.</p>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="wizard-actions form-actions-split">
+                        <button type="button" class="btn btn-secondary btn-change-step" data-target="2">Back</button>
+                        <button type="submit" class="btn btn-primary btn-large" id="btn-submit-order">Place Order (₹{{ total|floatformat:2 }})</button>
+                    </div>
+                </fieldset>
+            </form>
+        </main>
+
+        <!-- Sidebar Summary Box -->
+        <aside class="checkout-summary-sidebar">
+            <div class="summary-card">
+                <h3 class="summary-title">Summary</h3>
+                
+                <div class="checkout-item-preview-list">
+                    {% for item in cart_items %}
+                        <div class="checkout-preview-item">
+                            <span class="preview-item-name">{{ item.product.name }} <small class="text-muted">x {{ item.quantity }}</small></span>
+                            <span class="preview-item-total">₹{{ item.get_total_price }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+                
+                <hr class="summary-divider">
+
+                <div class="summary-row">
+                    <span class="summary-label">Subtotal</span>
+                    <span class="summary-value">₹{{ subtotal|floatformat:2 }}</span>
+                </div>
+                
+                <div class="summary-row">
+                    <span class="summary-label">Shipping</span>
+                    <span class="summary-value">
+                        {% if shipping == 0 %}
+                            Free
+                        {% else %}
+                            ₹{{ shipping|floatformat:2 }}
+                        {% endif %}
+                    </span>
+                </div>
+                
+                <div class="summary-row">
+                    <span class="summary-label">GST (18%)</span>
+                    <span class="summary-value">₹{{ tax|floatformat:2 }}</span>
+                </div>
+
+                <hr class="summary-divider">
+
+                <div class="summary-row total-row">
+                    <span class="total-label">Grand Total</span>
+                    <span class="total-value">₹{{ total|floatformat:2 }}</span>
+                </div>
+            </div>
+        </aside>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const nextButtons = document.querySelectorAll('.btn-next-step');
+        const changeButtons = document.querySelectorAll('.btn-change-step');
+        const wizardForm = document.getElementById('checkout-wizard-form');
+        
+        // Radio toggling for saved address vs new address
+        const radioSaved = document.getElementById('radio-use-saved');
+        const radioNew = document.getElementById('radio-use-new');
+        const newAddressFields = document.getElementById('new-address-form-fields');
+        const savedAddressesWrapper = document.getElementById('saved-addresses-wrapper');
+
+        function toggleAddressView() {
+            if (radioSaved && radioSaved.checked) {
+                newAddressFields.classList.add('hidden-element');
+                savedAddressesWrapper.classList.remove('hidden-element');
+                // Remove required classes from new address fields
+                document.querySelectorAll('.checkout-req').forEach(el => el.required = false);
+            } else if (radioNew && radioNew.checked) {
+                newAddressFields.classList.remove('hidden-element');
+                savedAddressesWrapper.classList.add('hidden-element');
+                // Add required attribute
+                document.querySelectorAll('.checkout-req').forEach(el => el.required = true);
+            }
+        }
+
+        if (radioSaved && radioNew) {
+            radioSaved.addEventListener('change', toggleAddressView);
+            radioNew.addEventListener('change', toggleAddressView);
+            toggleAddressView(); // Initial call
+        } else {
+            // No saved addresses, so new address is required
+            document.querySelectorAll('.checkout-req').forEach(el => el.required = true);
+        }
+
+        // Highlight selected address card
+        const addressCards = document.querySelectorAll('.address-select-card');
+        addressCards.forEach(card => {
+            card.addEventListener('click', function() {
+                addressCards.forEach(c => c.classList.remove('selected-card'));
+                this.classList.add('selected-card');
+                const radio = this.querySelector('input[type="radio"]');
+                if (radio) radio.checked = true;
+            });
+        });
+
+        // Step navigation
+        function switchStep(targetStep) {
+            // Hide all panels
+            document.querySelectorAll('.wizard-step-panel').forEach(panel => {
+                panel.classList.add('hidden-element');
+            });
+            // Show target panel
+            document.getElementById('step-panel-' + targetStep).classList.remove('hidden-element');
+
+            // Update indicators
+            document.querySelectorAll('.checkout-step').forEach((ind, index) => {
+                const stepNum = index + 1;
+                if (stepNum < targetStep) {
+                    ind.classList.add('completed');
+                    ind.classList.remove('active');
+                } else if (stepNum === targetStep) {
+                    ind.classList.add('active');
+                    ind.classList.remove('completed');
+                } else {
+                    ind.classList.remove('active', 'completed');
+                }
+            });
+            
+            // Scroll to top of stepper
+            window.scrollTo({ top: document.querySelector('.checkout-stepper').offsetTop - 20, behavior: 'smooth' });
+        }
+
+        nextButtons.forEach(btn => {
+            btn.addEventListener('click', function() {
+                const currentPanel = this.closest('fieldset');
+                const nextStep = parseInt(this.dataset.nextTarget);
+                
+                // Form validation for step 1
+                if (nextStep === 2) {
+                    let isValid = true;
+                    
+                    // If New Address is selected or active
+                    const addressChoice = radioSaved && radioSaved.checked ? 'saved' : 'new';
+                    if (addressChoice === 'new') {
+                        const requiredFields = newAddressFields.querySelectorAll('.checkout-req');
+                        requiredFields.forEach(field => {
+                            if (!field.value.trim()) {
+                                isValid = false;
+                                field.classList.add('input-error');
+                                // Create error helper if doesn't exist
+                                let errSpan = field.nextElementSibling;
+                                if (!errSpan || !errSpan.classList.contains('error-text')) {
+                                    errSpan = document.createElement('span');
+                                    errSpan.className = 'error-text';
+                                    errSpan.textContent = 'This field is required.';
+                                    field.parentNode.appendChild(errSpan);
+                                }
+                            } else {
+                                field.classList.remove('input-error');
+                                const errSpan = field.parentNode.querySelector('.error-text');
+                                if (errSpan) errSpan.remove();
+                            }
+                        });
+                    } else {
+                        // Ensure a saved address radio is selected
+                        const selectedSaved = document.querySelector('input[name="saved_address"]:checked');
+                        if (!selectedSaved) {
+                            isValid = false;
+                            alert('Please select a saved shipping address.');
+                        }
+                    }
+
+                    if (!isValid) return; // Terminate step change if invalid
+
+                    // Update Step 2 review text block dynamically
+                    const summaryText = document.getElementById('address-summary-text');
+                    if (addressChoice === 'saved') {
+                        const activeCard = document.querySelector('.address-select-card.selected-card');
+                        if (activeCard) {
+                            summaryText.innerHTML = activeCard.querySelector('.address-card-info').innerHTML;
+                        }
+                    } else {
+                        const name = document.getElementById('id_full_name').value.trim();
+                        const phone = document.getElementById('id_phone').value.trim();
+                        const a1 = document.getElementById('id_address_line1').value.trim();
+                        const a2 = document.getElementById('id_address_line2').value.trim();
+                        const city = document.getElementById('id_city').value.trim();
+                        const state = document.getElementById('id_state').value.trim();
+                        const pincode = document.getElementById('id_pincode').value.trim();
+                        
+                        let addrStr = `<strong>${name}</strong><br>${a1}`;
+                        if (a2) addrStr += `, ${a2}`;
+                        addrStr += `<br>${city}, ${state} - ${pincode}<br>Phone: ${phone}`;
+                        summaryText.innerHTML = addrStr;
+                    }
+                }
+                
+                switchStep(nextStep);
+            });
+        });
+
+        changeButtons.forEach(btn => {
+            btn.addEventListener('click', function() {
+                const target = parseInt(this.dataset.target);
+                switchStep(target);
+            });
+        });
+
+        // Trigger errors cleanup on input focus
+        document.querySelectorAll('.checkout-req').forEach(input => {
+            input.addEventListener('input', function() {
+                this.classList.remove('input-error');
+                const errSpan = this.parentNode.querySelector('.error-text');
+                if (errSpan) errSpan.remove();
+            });
+        });
+    });
+</script>
+{% endblock %}

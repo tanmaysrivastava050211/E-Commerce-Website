@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Shop Products - Nexus Market{% endblock %}
+
+{% block content %}
+<div class="catalog-container container">
+    <!-- Breadcrumbs -->
+    <nav class="breadcrumbs" aria-label="breadcrumb">
+        <a href="{% url 'home' %}">Home</a>
+        <span class="separator">/</span>
+        <span class="current">Shop</span>
+    </nav>
+
+    <div class="catalog-layout">
+        <!-- Sidebar Filters -->
+        <aside class="catalog-sidebar">
+            <form method="get" id="filter-form" class="filter-form">
+                <!-- If searching, preserve the query search parameter -->
+                {% if search_query %}
+                    <input type="hidden" name="q" value="{{ search_query }}">
+                {% endif %}
+                
+                <div class="filter-header">
+                    <h3 class="filter-title">Filters</h3>
+                    <a href="{% if active_category %}{% url 'products:product_list' %}{% else %}{% url 'products:product_list' %}{% endif %}" class="clear-filters-btn">Clear All</a>
+                </div>
+
+                <!-- Categories Filter -->
+                <div class="filter-group">
+                    <h4 class="filter-group-title">Categories</h4>
+                    <div class="filter-options scrollable-options">
+                        {% for category in categories %}
+                            <label class="checkbox-container">
+                                <input type="checkbox" name="category" value="{{ category.slug }}" 
+                                    {% if category.slug in selected_categories %}checked{% endif %}>
+                                <span class="checkmark"></span>
+                                <span class="option-label">{{ category.name }}</span>
+                            </label>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Price Filter -->
+                <div class="filter-group">
+                    <h4 class="filter-group-title">Price Range</h4>
+                    <div class="price-slider-container">
+                        <div class="price-values">
+                            <span>Min: ₹<span id="price-min-val">{{ current_min_price|floatformat:0 }}</span></span>
+                            <span>Max: ₹<span id="price-max-val">{{ current_max_price|floatformat:0 }}</span></span>
+                        </div>
+                        <input type="range" name="min_price" id="price-min-slider" 
+                               min="{{ min_price_bound|floatformat:0 }}" max="{{ max_price_bound|floatformat:0 }}" 
+                               value="{{ current_min_price|floatformat:0 }}" class="slider">
+                        <input type="range" name="max_price" id="price-max-slider" 
+                               min="{{ min_price_bound|floatformat:0 }}" max="{{ max_price_bound|floatformat:0 }}" 
+                               value="{{ current_max_price|floatformat:0 }}" class="slider">
+                    </div>
+                </div>
+
+                <!-- Sort Filter (Mobile sidebar integration helper) -->
+                <div class="filter-group sorting-group-mobile">
+                    <h4 class="filter-group-title">Sort By</h4>
+                    <select name="sort" class="form-input">
+                        <option value="featured" {% if sort_by == 'featured' %}selected{% endif %}>Featured</option>
+                        <option value="price_asc" {% if sort_by == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+                        <option value="price_desc" {% if sort_by == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
+                        <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>Newest Arrivals</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-full filter-submit-btn">Apply Filters</button>
+            </form>
+        </aside>
+
+        <!-- Main Product Catalogue Grid -->
+        <main class="catalog-content">
+            <div class="catalog-top-bar">
+                <div class="products-count">
+                    Showing <span class="count-highlight">{{ start_index }}-{{ end_index }}</span> of <span class="count-highlight">{{ total_products_count }}</span> products
+                </div>
+                
+                <div class="sorting-wrapper">
+                    <label for="sort-select" class="sort-label">Sort by:</label>
+                    <select id="sort-select" class="sort-select-dropdown" form="filter-form" onchange="this.form.submit()">
+                        <option value="featured" {% if sort_by == 'featured' %}selected{% endif %}>Featured</option>
+                        <option value="price_asc" {% if sort_by == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+                        <option value="price_desc" {% if sort_by == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
+                        <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>Newest Arrivals</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Products Listing Grid -->
+            {% if products %}
+                <div class="products-grid">
+                    {% for product in products %}
+                        <article class="product-card">
+                            <div class="card-image-wrapper">
+                                <a href="{{ product.get_absolute_url }}">
+                                    {% if product.image %}
+                                        <img src="{{ product.image.url }}" alt="{{ product.name }}" class="card-image">
+                                    {% else %}
+                                        <div class="card-image-fallback">No Image</div>
+                                    {% endif %}
+                                </a>
+                                {% if product.compare_price and product.compare_price > product.price %}
+                                    <span class="badge badge-sale">-{{ product.discount_percent }}%</span>
+                                {% endif %}
+                                <span class="badge badge-category">{{ product.category.name }}</span>
+                                
+                                <!-- Add to Wishlist Button -->
+                                <button type="button" class="wishlist-toggle-btn" data-product-id="{{ product.id }}" aria-label="Add to wishlist">
+                                    <svg class="heart-icon" viewBox="0 0 24 24" width="20" height="20">
+                                        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                                    </svg>
+                                </button>
+                            </div>
+                            
+                            <div class="card-content">
+                                <span class="card-category">{{ product.category.name }}</span>
+                                <h3 class="card-title">
+                                    <a href="{{ product.get_absolute_url }}">{{ product.name }}</a>
+                                </h3>
+                                <div class="card-price-row">
+                                    <span class="current-price">₹{{ product.price }}</span>
+                                    {% if product.compare_price %}
+                                        <span class="compare-price">₹{{ product.compare_price }}</span>
+                                    {% endif %}
+                                </div>
+                                <div class="card-actions">
+                                    {% if product.stock > 0 %}
+                                        <button type="button" class="btn btn-primary btn-sm btn-add-to-cart" 
+                                                data-product-id="{{ product.id }}">
+                                            Add to Cart
+                                        </button>
+                                    {% else %}
+                                        <button class="btn btn-secondary btn-sm btn-disabled" disabled>
+                                            Out of Stock
+                                        </button>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </article>
+                    {% endfor %}
+                </div>
+
+                <!-- Pagination Nav -->
+                {% if products.has_other_pages %}
+                    <nav class="pagination-container" aria-label="Catalog pagination">
+                        <ul class="pagination">
+                            {% if products.has_previous %}
+                                <li class="page-item">
+                                    <a href="?page={{ products.previous_page_number }}{% if query_string %}&{{ query_string }}{% endif %}" class="page-link page-arrow">&laquo; Previous</a>
+                                </li>
+                            {% else %}
+                                <li class="page-item disabled">
+                                    <span class="page-link page-arrow">&laquo; Previous</span>
+                                </li>
+                            {% endif %}
+
+                            {% for num in products.paginator.page_range %}
+                                {% if products.number == num %}
+                                    <li class="page-item active">
+                                        <span class="page-link">{{ num }}</span>
+                                    </li>
+                                {% elif num > products.number|add:'-3' and num < products.number|add:'3' %}
+                                    <li class="page-item">
+                                        <a href="?page={{ num }}{% if query_string %}&{{ query_string }}{% endif %}" class="page-link">{{ num }}</a>
+                                    </li>
+                                {% endif %}
+                            {% endfor %}
+
+                            {% if products.has_next %}
+                                <li class="page-item">
+                                    <a href="?page={{ products.next_page_number }}{% if query_string %}&{{ query_string }}{% endif %}" class="page-link page-arrow">Next &raquo;</a>
+                                </li>
+                            {% else %}
+                                <li class="page-item disabled">
+                                    <span class="page-link page-arrow">Next &raquo;</span>
+                                </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                {% endif %}
+            {% else %}
+                <div class="empty-state">
+                    <div class="empty-state-icon">
+                        <svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                    </div>
+                    <h2>No products found</h2>
+                    <p>We couldn't find any products matching your selected filters. Try broadening your criteria or reset the search query.</p>
+                    <a href="{% url 'products:product_list' %}" class="btn btn-primary">Browse All Products</a>
+                </div>
+            {% endif %}
+        </main>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/product.js' %}"></script>
+{% endblock %}

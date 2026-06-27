@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ product.name }} - Nexus Market{% endblock %}
+
+{% block content %}
+<div class="product-detail-container container">
+    <!-- Breadcrumbs -->
+    <nav class="breadcrumbs" aria-label="breadcrumb">
+        <a href="{% url 'home' %}">Home</a>
+        <span class="separator">/</span>
+        <a href="{% url 'products:product_list' %}">Shop</a>
+        <span class="separator">/</span>
+        <a href="{% url 'products:category_products' category_slug=product.category.slug %}">{{ product.category.name }}</a>
+        <span class="separator">/</span>
+        <span class="current">{{ product.name }}</span>
+    </nav>
+
+    <div class="detail-layout">
+        <!-- Gallery Section -->
+        <section class="detail-gallery">
+            <div class="main-image-viewport">
+                {% if product.image %}
+                    <img src="{{ product.image.url }}" alt="{{ product.name }}" id="main-product-image" class="main-image">
+                {% else %}
+                    <div class="main-image-fallback">No Image Available</div>
+                {% endif %}
+            </div>
+            
+            {% if gallery_images %}
+                <div class="thumbnail-strip">
+                    <!-- Original main image thumbnail -->
+                    <button class="thumbnail-btn active" data-image-url="{{ product.image.url }}" aria-label="View main image">
+                        <img src="{{ product.image.url }}" alt="{{ product.name }} Thumbnail">
+                    </button>
+                    {% for img in gallery_images %}
+                        <button class="thumbnail-btn" data-image-url="{{ img.image.url }}" aria-label="{{ img.alt_text|default:'Product image thumbnail' }}">
+                            <img src="{{ img.image.url }}" alt="{{ img.alt_text|default:'Product gallery image' }}">
+                        </button>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </section>
+
+        <!-- Product Information Section -->
+        <section class="detail-info">
+            <span class="detail-category-badge">{{ product.category.name }}</span>
+            <h1 class="detail-title">{{ product.name }}</h1>
+            
+            <div class="detail-pricing-row">
+                <span class="detail-current-price">₹{{ product.price }}</span>
+                {% if product.compare_price %}
+                    <span class="detail-compare-price">₹{{ product.compare_price }}</span>
+                    <span class="detail-discount-tag">Save {{ product.discount_percent }}%</span>
+                {% endif %}
+            </div>
+
+            <div class="detail-stock-status">
+                {% if product.stock == 0 %}
+                    <span class="stock-badge stock-out">Out of Stock</span>
+                {% elif product.stock <= 5 %}
+                    <span class="stock-badge stock-warning">Only {{ product.stock }} left in stock - order soon!</span>
+                {% else %}
+                    <span class="stock-badge stock-in">In Stock</span>
+                {% endif %}
+            </div>
+
+            <hr class="detail-divider">
+
+            <div class="detail-description">
+                <h3 class="section-subtitle">Description</h3>
+                <p>{{ product.description|linebreaks }}</p>
+            </div>
+
+            <hr class="detail-divider">
+
+            <!-- Purchase Controls -->
+            {% if product.stock > 0 %}
+                <div class="purchase-controls" id="original-purchase-controls">
+                    <div class="quantity-picker-wrapper">
+                        <span class="picker-label">Quantity</span>
+                        <div class="quantity-stepper">
+                            <button type="button" class="stepper-btn btn-minus" aria-label="Decrease quantity">−</button>
+                            <input type="number" id="detail-qty-input" class="qty-input" value="1" min="1" max="{{ product.stock }}" readonly>
+                            <button type="button" class="stepper-btn btn-plus" aria-label="Increase quantity">+</button>
+                        </div>
+                    </div>
+
+                    <div class="action-buttons-wrapper">
+                        <button type="button" class="btn btn-primary btn-add-to-cart btn-large" 
+                                id="btn-add-to-cart-detail" data-product-id="{{ product.id }}">
+                            Add to Cart
+                        </button>
+                        
+                        <button type="button" class="wishlist-toggle-btn wishlist-detail-btn" data-product-id="{{ product.id }}" aria-label="Add to wishlist">
+                            <svg class="heart-icon" viewBox="0 0 24 24" width="24" height="24">
+                                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            {% else %}
+                <div class="out-of-stock-actions">
+                    <button class="btn btn-secondary btn-large btn-disabled" disabled>Out of Stock</button>
+                    <button type="button" class="wishlist-toggle-btn wishlist-detail-btn" data-product-id="{{ product.id }}" aria-label="Add to wishlist">
+                        <svg class="heart-icon" viewBox="0 0 24 24" width="24" height="24">
+                            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                        </svg>
+                    </button>
+                </div>
+            {% endif %}
+        </section>
+    </div>
+
+    <!-- Related Products Section -->
+    {% if related_products %}
+        <section class="related-products-section">
+            <h2 class="section-title">Related Products</h2>
+            <div class="related-products-grid">
+                {% for related in related_products %}
+                    <article class="product-card">
+                        <div class="card-image-wrapper">
+                            <a href="{{ related.get_absolute_url }}">
+                                {% if related.image %}
+                                    <img src="{{ related.image.url }}" alt="{{ related.name }}" class="card-image">
+                                {% else %}
+                                    <div class="card-image-fallback">No Image</div>
+                                {% endif %}
+                            </a>
+                            {% if related.compare_price and related.compare_price > related.price %}
+                                <span class="badge badge-sale">-{{ related.discount_percent }}%</span>
+                            {% endif %}
+                            <span class="badge badge-category">{{ related.category.name }}</span>
+                        </div>
+                        <div class="card-content">
+                            <span class="card-category">{{ related.category.name }}</span>
+                            <h3 class="card-title">
+                                <a href="{{ related.get_absolute_url }}">{{ related.name }}</a>
+                            </h3>
+                            <div class="card-price-row">
+                                <span class="current-price">₹{{ related.price }}</span>
+                                {% if related.compare_price %}
+                                    <span class="compare-price">₹{{ related.compare_price }}</span>
+                                {% endif %}
+                            </div>
+                            <div class="card-actions">
+                                {% if related.stock > 0 %}
+                                    <button type="button" class="btn btn-primary btn-sm btn-add-to-cart" 
+                                            data-product-id="{{ related.id }}">
+                                        Add to Cart
+                                    </button>
+                                {% else %}
+                                    <button class="btn btn-secondary btn-sm btn-disabled" disabled>
+                                        Out of Stock
+                                    </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        </section>
+    {% endif %}
+</div>
+
+<!-- Mobile Sticky Add to Cart Bar -->
+{% if product.stock > 0 %}
+    <div class="mobile-sticky-cart-bar" id="mobile-sticky-cart-bar">
+        <div class="sticky-product-details">
+            <img src="{{ product.image.url }}" alt="{{ product.name }}" class="sticky-thumb">
+            <div class="sticky-info">
+                <span class="sticky-name">{{ product.name }}</span>
+                <span class="sticky-price">₹{{ product.price }}</span>
+            </div>
+        </div>
+        <button type="button" class="btn btn-primary btn-add-to-cart btn-sticky" data-product-id="{{ product.id }}">
+            Add
+        </button>
+    </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/product.js' %}"></script>
+{% endblock %}

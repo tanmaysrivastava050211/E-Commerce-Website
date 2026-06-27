@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}My Profile - Nexus Market{% endblock %}
+
+{% block content %}
+<div class="profile-container container">
+    <div class="profile-grid">
+        <!-- Sidebar Info Card -->
+        <aside class="profile-sidebar">
+            <div class="profile-card">
+                <div class="profile-avatar-wrapper">
+                    {% if user.profile_picture %}
+                        <img src="{{ user.profile_picture.url }}" alt="{{ user.username }}'s Avatar" class="profile-avatar">
+                    {% else %}
+                        <div class="profile-avatar-fallback">
+                            {{ user.username|slice:":1"|upper }}
+                        </div>
+                    {% endif %}
+                </div>
+                <h2 class="profile-username">{{ user.username }}</h2>
+                <p class="profile-joined">Member since {{ user.created_at|date:"M Y" }}</p>
+                
+                <hr class="profile-divider">
+                
+                <div class="profile-details">
+                    <div class="profile-detail-item">
+                        <span class="detail-label">Email Address</span>
+                        <span class="detail-value">{{ user.email|default:"Not provided" }}</span>
+                    </div>
+                    <div class="profile-detail-item">
+                        <span class="detail-label">Phone Number</span>
+                        <span class="detail-value">{{ user.phone_number|default:"Not provided" }}</span>
+                    </div>
+                </div>
+                
+                <div class="profile-actions">
+                    <a href="{% url 'accounts:profile_edit' %}" class="btn btn-secondary btn-full">Edit Profile</a>
+                    
+                    <form action="{% url 'accounts:logout' %}" method="post" class="logout-form">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger btn-full">Logout</button>
+                    </form>
+                </div>
+            </div>
+        </aside>
+        
+        <!-- Main Dashboard Content -->
+        <main class="profile-main">
+            <!-- Saved Address Section -->
+            <section class="dashboard-section profile-address-card">
+                <h3 class="section-title">Default Shipping Address</h3>
+                {% if user.address %}
+                    <p class="address-text">{{ user.address|linebreaksbr }}</p>
+                {% else %}
+                    <p class="no-address-text">No default shipping address set. You can set one by editing your profile or during checkout.</p>
+                    <a href="{% url 'accounts:profile_edit' %}" class="btn btn-secondary btn-sm">Add Address</a>
+                {% endif %}
+            </section>
+            
+            <!-- Recent Orders Section -->
+            <section class="dashboard-section profile-orders">
+                <div class="section-header">
+                    <h3 class="section-title">Recent Orders</h3>
+                    {% if recent_orders %}
+                        <a href="{% url 'orders:order_history' %}" class="view-all-link">View All Orders →</a>
+                    {% endif %}
+                </div>
+                
+                {% if recent_orders %}
+                    <div class="orders-table-wrapper">
+                        <table class="orders-table">
+                            <thead>
+                                <tr>
+                                    <th>Order #</th>
+                                    <th>Date</th>
+                                    <th>Items</th>
+                                    <th>Total</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for order in recent_orders %}
+                                    <tr>
+                                        <td>
+                                            <a href="{% url 'orders:order_detail' order.order_number %}" class="order-link-number">
+                                                #{{ order.order_number|slice:":8" }}...
+                                            </a>
+                                        </td>
+                                        <td>{{ order.created_at|date:"M d, Y" }}</td>
+                                        <td>{{ order.items.count }}</td>
+                                        <td>₹{{ order.total }}</td>
+                                        <td>
+                                            <span class="status-badge status-{{ order.status|lower }}">
+                                                {{ order.get_status_display }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <a href="{% url 'orders:order_detail' order.order_number %}" class="btn btn-secondary btn-xs">Track</a>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <div class="empty-state-icon">
+                            <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="9" cy="21" r="1"></circle>
+                                <circle cx="20" cy="21" r="1"></circle>
+                                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                            </svg>
+                        </div>
+                        <p class="empty-state-text">You haven't placed any orders yet.</p>
+                        <a href="{% url 'products:product_list' %}" class="btn btn-primary">Start Shopping</a>
+                    </div>
+                {% endif %}
+            </section>
+        </main>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+django==4.2.*
+djangorestframework
+psycopg2-binary
+pillow
+django-environ
+whitenoise
+gunicorn
+django-crispy-forms
+crispy-bootstrap5

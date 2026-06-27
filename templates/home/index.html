@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Nexus Market - Elevate Your Lifestyle{% endblock %}
+
+{% block content %}
+<div class="homepage-container">
+    
+    <!-- 1. STUNNING HERO VIEWPORT -->
+    <section class="hero-section-wrapper">
+        <div class="hero-overlay-backdrop"></div>
+        <div class="container hero-inner-content">
+            <div class="hero-glass-card">
+                <span class="hero-badge-accent">Summer Collection 2026</span>
+                <h1 class="hero-main-title">Curated Quality. delivered to your door.</h1>
+                <p class="hero-description-text">Experience a new standard in shopping. Nexus Market brings you high-end devices, tailored clothing, literature, and sports equipment — crafted with care and zero compromises.</p>
+                <div class="hero-actions-row">
+                    <a href="{% url 'products:product_list' %}" class="btn btn-primary btn-large">Browse Catalog</a>
+                    <a href="#featured-products" class="btn btn-secondary btn-large" style="color: white; border-color: rgba(255,255,255,0.3); background: rgba(255,255,255,0.05);">Learn More</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. VALUE PROPOSITIONS / TRUST SIGNALS GRID -->
+    <section class="trust-signals-wrapper container">
+        <div class="trust-grid">
+            <div class="trust-card">
+                <div class="trust-icon-box">
+                    <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="1" y="3" width="15" height="13"></rect>
+                        <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+                        <circle cx="5.5" cy="18.5" r="2.5"></circle>
+                        <circle cx="18.5" cy="18.5" r="2.5"></circle>
+                    </svg>
+                </div>
+                <div class="trust-content-box">
+                    <h4>Free Shipping</h4>
+                    <p>Qualify for free shipping on all orders over ₹999 across India.</p>
+                </div>
+            </div>
+            
+            <div class="trust-card">
+                <div class="trust-icon-box">
+                    <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                    </svg>
+                </div>
+                <div class="trust-content-box">
+                    <h4>Secure Transactions</h4>
+                    <p>Your billing is processed safely using bank-grade SSL tokens.</p>
+                </div>
+            </div>
+
+            <div class="trust-card">
+                <div class="trust-icon-box">
+                    <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 14 14"></polyline>
+                    </svg>
+                </div>
+                <div class="trust-content-box">
+                    <h4>24/7 Dedicated Support</h4>
+                    <p>Contact our support team anytime via email or profile ticketing.</p>
+                </div>
+            </div>
+
+            <div class="trust-card">
+                <div class="trust-icon-box">
+                    <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
+                    </svg>
+                </div>
+                <div class="trust-content-box">
+                    <h4>Easy Returns</h4>
+                    <p>Not satisfied? Send it back within 15 days for a full refund.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. FEATURED CATEGORIES SECTION -->
+    <section class="categories-section container">
+        <div class="section-title-wrapper">
+            <h2 class="section-main-heading">Explore Categories</h2>
+            <p class="section-sub-heading">Shop from our premium lines of hand-picked selections.</p>
+        </div>
+        
+        <div class="categories-horizontal-grid">
+            {% for category in categories %}
+                <a href="{{ category.get_absolute_url }}" class="category-circle-card">
+                    <div class="category-circle-img-wrapper">
+                        {% if category.image %}
+                            <img src="{{ category.image.url }}" alt="{{ category.name }}" class="category-circle-img">
+                        {% else %}
+                            <div class="card-image-fallback">Category</div>
+                        {% endif %}
+                        <div class="category-hover-overlay">
+                            <span>Shop Now</span>
+                        </div>
+                    </div>
+                    <span class="category-circle-name">{{ category.name }}</span>
+                </a>
+            {% empty %}
+                <p class="text-center text-muted">No categories loaded. Seed the database to view them.</p>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- 4. FEATURED PRODUCTS COLLECTION -->
+    <section class="featured-products-section container" id="featured-products">
+        <div class="section-title-wrapper">
+            <h2 class="section-main-heading">Trending Highlights</h2>
+            <p class="section-sub-heading">Our most popular items chosen by customers this week.</p>
+        </div>
+
+        {% if featured_products %}
+            <div class="products-grid">
+                {% for product in featured_products %}
+                    <article class="product-card">
+                        <div class="card-image-wrapper">
+                            <a href="{{ product.get_absolute_url }}">
+                                {% if product.image %}
+                                    <img src="{{ product.image.url }}" alt="{{ product.name }}" class="card-image">
+                                {% else %}
+                                    <div class="card-image-fallback">No Image</div>
+                                {% endif %}
+                            </a>
+                            {% if product.compare_price and product.compare_price > product.price %}
+                                <span class="badge badge-sale">-{{ product.discount_percent }}% OFF</span>
+                            {% endif %}
+                            <span class="badge badge-category">{{ product.category.name }}</span>
+                            
+                            <button type="button" class="wishlist-toggle-btn" data-product-id="{{ product.id }}" aria-label="Add to wishlist">
+                                <svg class="heart-icon" viewBox="0 0 24 24" width="20" height="20">
+                                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                                </svg>
+                            </button>
+                        </div>
+                        
+                        <div class="card-content">
+                            <span class="card-category">{{ product.category.name }}</span>
+                            <h3 class="card-title">
+                                <a href="{{ product.get_absolute_url }}">{{ product.name }}</a>
+                            </h3>
+                            <div class="card-price-row">
+                                <span class="current-price">₹{{ product.price }}</span>
+                                {% if product.compare_price %}
+                                    <span class="compare-price">₹{{ product.compare_price }}</span>
+                                {% endif %}
+                            </div>
+                            <div class="card-actions">
+                                {% if product.stock > 0 %}
+                                    <button type="button" class="btn btn-primary btn-sm btn-add-to-cart" 
+                                            data-product-id="{{ product.id }}">
+                                        Add to Cart
+                                    </button>
+                                {% else %}
+                                    <button class="btn btn-secondary btn-sm btn-disabled" disabled>
+                                        Out of Stock
+                                    </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="text-center text-muted">No featured products loaded yet.</p>
+        {% endif %}
+    </section>
+
+    <!-- 5. SECONDARY DOUBLE PROMO BANNER GRID -->
+    <section class="promo-grid-section container">
+        <div class="promo-grid-layout">
+            <div class="promo-split-card promo-left">
+                <span class="card-tag">Smart Living</span>
+                <h3>Premium Devices</h3>
+                <p>Enhance your home workflow with noise-canceling headphones, high-speed routers, and mechanical keyboards.</p>
+                <a href="/products/category/electronics/" class="btn btn-primary">Discover Electronics</a>
+            </div>
+            
+            <div class="promo-split-card promo-right">
+                <span class="card-tag">Athletic Hub</span>
+                <h3>Active Gear</h3>
+                <p>Take your training further with premium yoga mats, dumbbells, rackets, and trekking backpacks.</p>
+                <a href="/products/category/sports/" class="btn btn-primary">Discover Fitness</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- 6. LUXURY NEWSLETTER SIGNUP -->
+    <section class="newsletter-section container">
+        <div class="newsletter-glass-card">
+            <div class="newsletter-info">
+                <h3>Subscribe to Nexus Club</h3>
+                <p>Be the first to hear about seasonal discounts, exclusive product arrivals, and premium catalog highlights.</p>
+            </div>
+            <form class="newsletter-form" onsubmit="event.preventDefault(); showToast('Subscribed to Nexus Club! Check your inbox soon.', 'success'); this.reset();">
+                <input type="email" placeholder="Enter your email address..." class="form-input newsletter-input" required>
+                <button type="submit" class="btn btn-primary btn-large newsletter-submit-btn">Join Club</button>
+            </form>
+        </div>
+    </section>
+</div>
+{% endblock %}

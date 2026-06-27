@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Page Not Found (404) - Nexus Market{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 6rem 1.5rem;">
+    <div class="empty-state">
+        <div class="empty-state-icon" style="color: var(--color-danger); opacity: 1;">
+            <svg viewBox="0 0 24 24" width="72" height="72" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+        </div>
+        <h1>404 - Page Not Found</h1>
+        <p>Sorry, the page you are looking for does not exist or has been moved. Use the navigation links to go back to shopping.</p>
+        <a href="{% url 'products:product_list' %}" class="btn btn-primary btn-large">Browse Catalog</a>
+    </div>
+</div>
+{% endblock %}

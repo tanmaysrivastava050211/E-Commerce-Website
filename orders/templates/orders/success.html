@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Order Confirmed - Nexus Market{% endblock %}
+
+{% block content %}
+<div class="success-page-container container">
+    <div class="success-card">
+        <!-- Success Icon -->
+        <div class="success-icon-wrapper">
+            <svg class="checkmark-svg" viewBox="0 0 52 52">
+                <circle class="checkmark-circle" cx="26" cy="26" r="25" fill="none"/>
+                <path class="checkmark-check" fill="none" d="M14.1 27.2l7.1 7.2 16.7-16.8"/>
+            </svg>
+        </div>
+        
+        <h1 class="success-title">Order Confirmed!</h1>
+        <p class="success-subtitle">Thank you for your purchase. Your order has been placed and is currently being processed.</p>
+        
+        <div class="order-number-banner">
+            <span class="banner-label">Order Number</span>
+            <span class="banner-value">{{ order.order_number }}</span>
+        </div>
+
+        <hr class="success-divider">
+
+        <!-- Order Summary details -->
+        <div class="success-details-row">
+            <div class="success-summary-col">
+                <h3 class="col-title">Shipping Address</h3>
+                <p class="summary-text-block">{{ order.shipping_address|linebreaksbr }}</p>
+            </div>
+            
+            <div class="success-summary-col">
+                <h3 class="col-title">Order Details</h3>
+                <div class="success-items-list">
+                    {% for item in order.items.all %}
+                        <div class="success-item-row">
+                            <span class="item-name">{{ item.product_name }} <small>x {{ item.quantity }}</small></span>
+                            <span class="item-price">₹{{ item.total }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+                
+                <hr class="summary-inner-divider">
+                
+                <div class="success-cost-row">
+                    <span>Subtotal:</span>
+                    <span>₹{{ order.subtotal }}</span>
+                </div>
+                <div class="success-cost-row">
+                    <span>Shipping:</span>
+                    <span>
+                        {% if order.shipping_cost == 0 %}
+                            Free
+                        {% else %}
+                            ₹{{ order.shipping_cost }}
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="success-cost-row">
+                    <span>GST (18%):</span>
+                    <span>₹{{ order.tax }}</span>
+                </div>
+                <div class="success-cost-row total-cost-row">
+                    <strong>Total Paid:</strong>
+                    <strong>₹{{ order.total }}</strong>
+                </div>
+            </div>
+        </div>
+
+        <hr class="success-divider">
+
+        <div class="success-actions">
+            <a href="{% url 'orders:order_detail' order.order_number %}" class="btn btn-primary btn-large">Track Order Status</a>
+            <a href="{% url 'products:product_list' %}" class="btn btn-secondary btn-large">Continue Shopping</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
